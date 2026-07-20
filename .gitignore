@@ -1,0 +1,43 @@
+# Ignore Kotlin plugin data
+.kotlin
+
+# ===================
+# IntelliJ Idea
+# ===================
+.idea/
+*.iml
+out/
+
+.gradle/
+build/
+**/build/
+
+*.class
+*.jar
+*.war
+*.ear
+
+*.log
+
+.DS_Store
+Thumbs.db
+
+.env
+.env.*
+*.env
+
+config.properties
+application.properties
+secret.properties
+credentials.json
+service-account.json
+*.keystore
+*.jks
+
+*.tmp
+*.swp
+
+tickets.json
+users.json
+trains.json
+refunds.json
