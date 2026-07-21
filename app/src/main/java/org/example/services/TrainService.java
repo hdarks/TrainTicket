@@ -1,6 +1,9 @@
 package org.example.services;
 
+import org.example.entities.Coach;
+import org.example.entities.SeatAllocation;
 import org.example.entities.Train;
+import org.example.enums.CoachType;
 import org.example.enums.SeatType;
 import org.example.repository.TrainRepository;
 import org.example.entities.Seat;
@@ -14,79 +17,88 @@ public class TrainService {
     private List<Train> trainList;
     private Train train;
     private final TrainRepository trainRepository = new TrainRepository();
+    private static final SeatType[] SLEEPER_PATTERN = {
+            SeatType.LOWER, SeatType.MIDDLE, SeatType.UPPER,
+            SeatType.LOWER, SeatType.MIDDLE, SeatType.UPPER,
+            SeatType.SIDE_LOWER, SeatType.SIDE_UPPER
+    };
+    private static final SeatType[] SECOND_AC_PATTERN = {
+            SeatType.LOWER, SeatType.UPPER, SeatType.LOWER, SeatType.UPPER,
+            SeatType.SIDE_LOWER, SeatType.SIDE_UPPER
+    };
+    private static final SeatType[] FIRST_AC_PATTERN = {
+            SeatType.LOWER, SeatType.UPPER, SeatType.LOWER, SeatType.UPPER
+    };
 
     public TrainService() throws IOException {
         this.trainList = trainRepository.loadTrains();
     }
 
-    private List<Seat> generateSeats(int coaches, int rows, int cols) {
-        List<Seat> seats = new ArrayList<>();
-        int seatNumber = 1;
-        for (int coach=1; coach<=coaches; coach++) {
-            for (int r=0; r<rows; r++) {
-                for (int c=0; c<cols; c++) {
-                    Seat seat = new Seat();
-                    seat.setCoachNumber(coach);
-                    seat.setRow(r);
-                    seat.setColumn(c);
-                    seat.setSeatNumber(seatNumber++);
-                    seat.setBooked(false);
+    private Coach buildCoach(int coachNumber, CoachType coachType, int maxSeats) {
+        Coach coach = new Coach();
+        coach.setCoachNumber(coachNumber);
+        coach.setCoachType(coachType);
+        coach.setMaxSeats(maxSeats);
+        coach.setSeats(generateSeats(coach));
+        return coach;
+    }
 
-                    switch(c%6) {
-                        case 0:
-                        case 3:
-                            seat.setSeatType(SeatType.LOWER);
-                            break;
-                        case 1:
-                        case 4:
-                            seat.setSeatType(SeatType.MIDDLE);
-                            break;
-                        case 2:
-                        case 5:
-                            seat.setSeatType(SeatType.UPPER);
-                            break;
-                    }
-                    seats.add(seat);
-                }
-            }
+    private SeatType getSeatType(CoachType coachType, int seatNumber) {
+        switch (coachType) {
+            case SLEEPER:
+            case THIRD_AC:
+               return SLEEPER_PATTERN[(seatNumber-1) % SLEEPER_PATTERN.length];
+            case SECOND_AC:
+                return SECOND_AC_PATTERN[(seatNumber-1) % SECOND_AC_PATTERN.length];
+            case FIRST_AC:
+                return FIRST_AC_PATTERN[(seatNumber-1) % FIRST_AC_PATTERN.length];
+            case GENERAL:
+                return SeatType.CHAIR;
+            default:
+                throw new IllegalArgumentException("Unsupported Coach Type: "+ coachType);
+        }
+    }
+
+    private List<Seat> generateSeats(Coach coach) {
+        List<Seat> seats = new ArrayList<>();
+        for (int seatNo=1; seatNo <= coach.getMaxSeats(); seatNo++) {
+            Seat seat = new Seat();
+            seat.setSeatNumber(seatNo);
+            seat.setSeatType(getSeatType(coach.getCoachType(), seatNo));
+            seat.setBooked(false);
+            seats.add(seat);
         }
         return seats;
     }
-    public void regenerateSeats(Train train, int coaches, int rows, int cols) {
-        List<Seat> seats = generateSeats(coaches, rows, cols);
-        train.setSeats(seats);
-        train.setTotalSeat(seats.size());
+    public void regenerateSeats(Train train) {
+        for (Coach coach: train.getCoaches()) {
+            coach.setSeats(generateSeats(coach));
+        }
+        updateTrain(train);
     }
 
     private Train buildTrain(String trainId, String trainNo, List<String> stations, Map<String, String> stationTimes,
-                             int coaches, int rowsPerCoach, int colsPerRow, int racLimit, int waitingLimit) {
-        List<Seat> seats = generateSeats(coaches, rowsPerCoach, colsPerRow);
+                             List<Coach> coaches, int racLimit, int waitingLimit) {
         Train train = new Train();
         train.setTrainId(trainId);
         train.setTrainNo(trainNo);
         train.setStations(stations);
         train.setStationTimes(stationTimes);
-        train.setSeats(seats);
-        train.setTotalSeat(seats.size());
+        train.setCoaches(coaches);
         train.setRacLimit(racLimit);
         train.setWaitingLimit(waitingLimit);
         return train;
     }
 
     public void createTrain(String trainId, String trainNo, List<String> stations, Map<String, String> stationTimes,
-                            int coaches, int rowsPerCoach, int colsPerRow, int racLimit, int waitingLimit) {
+                            List<Coach> coaches, int racLimit, int waitingLimit) {
         if (trainId == null || trainId.isBlank()) {
             throw new IllegalArgumentException("Train ID cannot be empty");
         }
         if (trainNo == null || trainNo.isBlank()) {
             throw new IllegalArgumentException("Train No. cannot be empty");
         }
-        if (coaches<=0 || rowsPerCoach<=0 || colsPerRow<=0) {
-            throw new IllegalArgumentException("Invalid Seat Configuration");
-        }
-        Train train = buildTrain(trainId, trainNo, stations, stationTimes,
-                coaches, rowsPerCoach, colsPerRow, racLimit, waitingLimit);
-
+        Train train = buildTrain(trainId, trainNo, stations, stationTimes, coaches, racLimit, waitingLimit);
         addTrain(train);
     }
 
@@ -155,19 +167,17 @@ public class TrainService {
     }
 
     public List<Seat> fetchSeats(Train train) {
-        return train.getSeats();
+        List<Seat> seats = new ArrayList<>();
+        for (Coach coach: train.getCoaches()) {
+            seats.addAll(coach.getSeats());
+        }
+        return seats;
     }
 
-    public boolean reserveSeat(Train train, Seat seat) {
-        if (seat == null) { return false; }
-        seat.setBooked(true);
-        updateTrain(train);
-        return true;
-    }
-
-    public Seat getSeat(Train train, int row, int col) {
-        for (Seat seat: train.getSeats()) {
-            if (seat.getRow() == row && seat.getColumn() == col) {
+    public Seat getSeat(Coach coach, int seatNumber) {
+        if (coach == null) { return null; }
+        for (Seat seat: coach.getSeats()) {
+            if (seat.getSeatNumber() == seatNumber) {
                 return seat;
             }
         }
@@ -195,33 +205,58 @@ public class TrainService {
                 .findFirst();
     }
 
+    public Coach getCoachByNumber(Train train, int coachNumber) {
+        for (Coach coach: train.getCoaches()) {
+            if (coach.getCoachNumber() == coachNumber) {
+                return coach;
+            }
+        }
+        return null;
+    }
+    public List<Coach> getCoachesByType(Train train, CoachType coachType) {
+        return train.getCoaches().stream()
+                .filter(c -> c.getCoachType() == coachType)
+                .toList();
+    }
+
     public int getAvailableSeats (Train train) {
         int count = 0;
-        for (Seat seat: train.getSeats()) {
-            if (!seat.isBooked()) {
-                count++;
-            }
+        for (Seat seat: fetchSeats(train)) {
+            if (!seat.isBooked()) { count++; }
         }
         return count;
     }
     public int getTotalSeats(Train train) {
-        return train.getSeats().size();
+        return fetchSeats(train).size();
     }
     public int getBookedSeats(Train train) {
         return getTotalSeats(train) - getAvailableSeats(train);
     }
 
-    public Seat getNextAvailableSeat (Train train) {
-        for(Seat seat: train.getSeats()) {
-            if (!seat.isBooked()) { return seat; }
+    public SeatAllocation getNextAvailableSeat (Train train) {
+        for(Coach coach: train.getCoaches()) {
+            for (Seat seat: coach.getSeats()) {
+                if (!seat.isBooked()) {
+                    return new SeatAllocation(coach, seat);
+                }
+            }
         }
         return null;
     }
 
-    public boolean releaseSeat(Train train, int row,int col) {
-        Seat seat = getSeat(train, row, col);
-        if (seat == null) { return false; }
-        if (!seat.isBooked()) { return false; }
+    public boolean reserveSeat(Train train, Coach coach, Seat seat) {
+        if (coach == null || seat == null) { return false; }
+        if (seat.isBooked()) { return false; }
+        seat.setBooked(true);
+        updateTrain(train);
+        return true;
+    }
+
+    public boolean releaseSeat(Train train, int coachNumber, int seatNumber) {
+        Coach coach = getCoachByNumber(train, coachNumber);
+        if (coach == null) { return false; }
+        Seat seat = getSeat(coach, seatNumber);
+        if (seat == null || !seat.isBooked()) { return false; }
         seat.setBooked(false);
         updateTrain(train);
         return true;

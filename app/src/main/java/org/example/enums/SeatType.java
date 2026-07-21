@@ -5,5 +5,6 @@ public enum SeatType {
     MIDDLE,
     UPPER,
     SIDE_LOWER,
-    SIDE_UPPER
+    SIDE_UPPER,
+    CHAIR
 }

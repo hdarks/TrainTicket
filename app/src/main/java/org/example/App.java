@@ -91,8 +91,8 @@ public class App {
         System.out.println();
         System.out.println("=-=-=-=-=-=-=-=-=-=- OCCUPANCY REPORT =-=-=-=-=-=-=-=-=-=-");
         for (Train train: adminService.getAllTrains()) {
-            int total = train.getSeats().size();
-            long booked = train.getSeats().stream()
+            int total = train.getCoaches().size();
+            long booked = train.getCoaches().stream()
                     .filter(Seat::isBooked)
                     .count();
             System.out.println("--------------------------------------------------------");
@@ -204,15 +204,15 @@ public class App {
                     break;
                 case 4:
                     System.out.println("Current Seat Configuration: ");
-                    int currCoaches = train.getSeats().stream()
+                    int currCoaches = train.getCoaches().stream()
                             .map(Seat::getCoachNumber)
                             .max(Integer::compareTo)
                             .orElse(0);
-                    int currRows = train.getSeats().stream()
+                    int currRows = train.getCoaches().stream()
                             .map(Seat::getRow)
                             .max(Integer::compareTo)
                             .orElse(0) +1;
-                    int currCols = train.getSeats().stream()
+                    int currCols = train.getCoaches().stream()
                             .map(Seat::getColumn)
                             .max(Integer::compareTo)
                             .orElse(0) +1;

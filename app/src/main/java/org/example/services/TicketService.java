@@ -1,6 +1,5 @@
 package org.example.services;
 
-import org.example.entities.Seat;
 import org.example.entities.Ticket;
 import org.example.enums.BookingStatus;
 import org.example.repository.TicketRepository;
@@ -147,13 +146,12 @@ public class TicketService {
     public void promoteToConfirmed(Ticket ticket, Ticket cancelledTicket) {
         ticket.setBookingStatus(BookingStatus.CONFIRMED);
         ticket.setCoachNumber(cancelledTicket.getCoachNumber());
-        ticket.setSeatRow(cancelledTicket.getSeatRow());
-        ticket.setSeatCol(cancelledTicket.getSeatCol());
+        ticket.setCoachType(cancelledTicket.getCoachType());
+        ticket.setSeatNumber(cancelledTicket.getSeatNumber());
         ticket.setSeatType(cancelledTicket.getSeatType());
         ticket.setRacNumber(null);
         updateTicket(ticket);
     }
-
     public void promoteToRac(Ticket ticket, int racNumber) {
         ticket.setBookingStatus(BookingStatus.RAC);
         ticket.setWaitingNumber(null);
@@ -170,7 +168,6 @@ public class TicketService {
             updateTicket(ticket);
         }
     }
-
     public void renumberWaiting(String  trainId) {
         List<Ticket> waitingTickets = getWaitingTickets(trainId);
         waitingTickets.sort((a,b) -> Integer.compare(a.getWaitingNumber(), b.getWaitingNumber()));

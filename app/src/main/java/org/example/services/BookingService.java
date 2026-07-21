@@ -2,6 +2,7 @@ package org.example.services;
 
 import org.example.entities.*;
 import org.example.enums.BookingStatus;
+import org.example.enums.CoachType;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -52,7 +53,7 @@ public class BookingService {
         Refund refund = refundService.generateRefund(ticket);
         refundService.saveRefund(refund);
         if (ticket.getBookingStatus() == BookingStatus.CONFIRMED) {
-            trainService.releaseSeat(train, ticket.getSeatRow(), ticket.getSeatCol());
+            trainService.releaseSeat(train, ticket.getCoachNumber(), ticket.getSeatNumber());
             promotePassenger(train, ticket);
         }
         ticket.setBookingStatus(BookingStatus.CANCELLED);
@@ -61,14 +62,21 @@ public class BookingService {
         System.out.println("Refund Amount: ₹"+refund.getRefundedAmount());
         return true;
     }
-    public Boolean bookTicket(Train train, String source, String destination, String dateOfTravel) {
+
+    public Boolean bookTicket(Train train, String source, String destination,
+                              String dateOfTravel, CoachType preferredCoach) {
         User user = userService.getCurrentUser();
         Ticket ticket = new Ticket();
         BookingStatus bookingStatus;
+        SeatAllocation allocation = trainService.getNextAvailableSeat(train);
+        Coach coach = null;
         Seat seat = null;
-        seat = trainService.getNextAvailableSeat(train);
+        if (allocation != null) {
+            coach = allocation.getCoach();
+            seat = allocation.getSeat();
+        }
         if (seat != null) {
-            trainService.reserveSeat(train, seat);
+            trainService.reserveSeat(train, coach, seat);
             bookingStatus = BookingStatus.CONFIRMED;
         } else {
             int racNumber = ticketService.allocateRac(train.getTrainId(),train.getRacLimit());
@@ -96,10 +104,10 @@ public class BookingService {
         ticket.setTrainNo(train.getTrainNo());
         ticket.setBookingStatus(bookingStatus);
         if (seat != null) {
-            ticket.setCoachNumber(seat.getCoachNumber());
+            ticket.setCoachNumber(coach.getCoachNumber());
+            ticket.setCoachType(coach.getCoachType());
+            ticket.setSeatNumber(seat.getSeatNumber());
             ticket.setSeatType(seat.getSeatType());
-            ticket.setSeatRow(seat.getRow());
-            ticket.setSeatCol(seat.getColumn());
         }
         ticketService.saveTicket(ticket);
         return true;
@@ -108,7 +116,11 @@ public class BookingService {
     private void promotePassenger(Train train, Ticket cancelledTicket) {
         Optional<Ticket> racTicket = ticketService.getFirstRacTicket(train.getTrainId());
         if (racTicket.isEmpty()) { return; }
-        ticketService.promoteToConfirmed(racTicket.get(), cancelledTicket);
+        Ticket promotedTicket = racTicket.get();
+        ticketService.promoteToConfirmed(promotedTicket, cancelledTicket);
+        Coach coach = trainService.getCoachByNumber(train, cancelledTicket.getCoachNumber());
+        Seat seat = trainService.getSeat(coach, cancelledTicket.getSeatNumber());
+        trainService.reserveSeat(train, coach, seat);
         Optional<Ticket> waitingTicket = ticketService.getFirstWaitingTicket(train.getTrainId());
         if (waitingTicket.isPresent()) {
             int racNumber = ticketService.allocateRac(train.getTrainId(), train.getRacLimit());
