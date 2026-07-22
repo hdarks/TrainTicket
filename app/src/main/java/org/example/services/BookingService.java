@@ -15,13 +15,22 @@ public class BookingService {
     private final TrainService trainService;
     private final TicketService ticketService;
     private final RefundService refundService;
+    private final FareService fareService;
 
-    public BookingService(UserService userService, TrainService trainService,
-                          TicketService ticketService, RefundService refundService) {
+    private void assignSeatToTicket(Ticket ticket, Coach coach, Seat seat) {
+        ticket.setCoachNumber(coach.getCoachNumber());
+        ticket.setCoachType(coach.getCoachType());
+        ticket.setSeatNumber(seat.getSeatNumber());
+        ticket.setSeatType(seat.getSeatType());
+    }
+
+    public BookingService(UserService userService, TrainService trainService, TicketService ticketService,
+                          RefundService refundService, FareService fareService) {
         this.userService = userService;
         this.trainService = trainService;
         this.ticketService = ticketService;
         this.refundService = refundService;
+        this.fareService = fareService;
     }
 
     public void fetchBooking() {
@@ -67,15 +76,13 @@ public class BookingService {
                               String dateOfTravel, CoachType preferredCoach) {
         User user = userService.getCurrentUser();
         Ticket ticket = new Ticket();
-        BookingStatus bookingStatus;
-        SeatAllocation allocation = trainService.getNextAvailableSeat(train);
+        BookingStatus bookingStatus = null;
+        SeatAllocation allocation = trainService.getNextAvailableSeat(train, preferredCoach);
         Coach coach = null;
         Seat seat = null;
         if (allocation != null) {
             coach = allocation.getCoach();
             seat = allocation.getSeat();
-        }
-        if (seat != null) {
             trainService.reserveSeat(train, coach, seat);
             bookingStatus = BookingStatus.CONFIRMED;
         } else {
@@ -100,14 +107,13 @@ public class BookingService {
         ticket.setSource(source);
         ticket.setDestination(destination);
         ticket.setDateOfTravel(dateOfTravel);
+        double fare = fareService.calculateFare(train, source, destination, coach.getCoachType());
+        ticket.setTicketFare(fare);
         ticket.setTrainId(train.getTrainId());
         ticket.setTrainNo(train.getTrainNo());
         ticket.setBookingStatus(bookingStatus);
         if (seat != null) {
-            ticket.setCoachNumber(coach.getCoachNumber());
-            ticket.setCoachType(coach.getCoachType());
-            ticket.setSeatNumber(seat.getSeatNumber());
-            ticket.setSeatType(seat.getSeatType());
+            assignSeatToTicket(ticket, coach, seat);
         }
         ticketService.saveTicket(ticket);
         return true;

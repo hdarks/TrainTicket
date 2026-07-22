@@ -126,6 +126,7 @@ public class Ticket {
         if (bookingStatus == BookingStatus.WAITING) {
             System.out.println("Waiting Number: WL-"+waitingNumber);
         }
+        System.out.println("Total Fare    : "+ticketFare);
         System.out.println("==============================");
     }
 }

@@ -1,5 +1,6 @@
 package org.example.services;
 
+import org.example.entities.Coach;
 import org.example.entities.RevenueReport;
 import org.example.entities.Ticket;
 import org.example.entities.Train;
@@ -69,9 +70,8 @@ public class AdminService {
     }
     public Optional<Train> getTrainById(String trainId) { return trainService.getTrainById(trainId); }
     public void createTrain(String trainId, String trainNo, List<String> stations, Map<String, String> stationTimes,
-                            int coaches, int rowsPerCoach, int colsPerRow, int racLimit, int waitingLimit) {
-        trainService.createTrain(trainId, trainNo, stations, stationTimes, coaches,
-                rowsPerCoach, colsPerRow, racLimit, waitingLimit);
+                            List<Coach> coaches, int racLimit, int waitingLimit) {
+        trainService.createTrain(trainId, trainNo, stations, stationTimes, coaches, racLimit, waitingLimit);
     }
     public void updateTrain(Train train) {
         trainService.updateTrain(train);
@@ -79,7 +79,7 @@ public class AdminService {
     public boolean deleteTrain(String trainId) {
         return trainService.deleteTrain(trainId);
     }
-    public void regenerateSeats(Train train, int coaches, int rows, int cols) {
-        trainService.regenerateSeats(train, coaches, rows, cols);
+    public void regenerateSeats(Train train) {
+        trainService.regenerateSeats(train);
     }
 }

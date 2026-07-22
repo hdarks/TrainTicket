@@ -8,6 +8,7 @@ public class Train {
     private String trainNo;
     private List<Coach> coaches;
     private Map<String, String> stationTimes;
+    private Map<String, Integer> stationDistances;
     private List<String> stations;
     private int racLimit;
     private int waitingLimit;
@@ -15,11 +16,12 @@ public class Train {
     public Train() {}
 
     public Train(String trainId, String trainNo, List<Coach> coaches, Map<String,String> stationTimes,
-                 List<String> stations, int racLimit, int waitingLimit) {
+                 Map<String, Integer> stationDistances, List<String> stations, int racLimit, int waitingLimit) {
         this.trainId = trainId;
         this.trainNo = trainNo;
         this.coaches = coaches;
         this.stationTimes = stationTimes;
+        this.stationDistances = stationDistances;
         this.stations = stations;
         this.racLimit = racLimit;
         this.waitingLimit = waitingLimit;
@@ -40,6 +42,7 @@ public class Train {
     public Map<String, String> getStationTimes() {
         return stationTimes;
     }
+    public Map<String, Integer> getStationDistances() { return stationDistances; }
     public int getRacLimit() { return racLimit; }
     public int getWaitingLimit() { return waitingLimit; }
 
@@ -57,6 +60,9 @@ public class Train {
     }
     public void setStationTimes(Map<String, String> stationTimes) {
         this.stationTimes = stationTimes;
+    }
+    public void setStationDistances(Map<String, Integer> stationDistances) {
+        this.stationDistances = stationDistances;
     }
     public void setRacLimit(int racLimit) { this.racLimit = racLimit; }
     public void setWaitingLimit(int waitingLimit) { this.waitingLimit = waitingLimit; }

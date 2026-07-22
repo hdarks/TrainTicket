@@ -228,7 +228,7 @@ public class App {
                     int cols = sc.nextInt();
                     sc.nextLine();
 
-                    adminService.regenerateSeats(train, coaches, rows, cols);
+                    adminService.regenerateSeats(train);
                     System.out.println("Seat Configuration updated successfully");
                     break;
                 case 5:
@@ -278,6 +278,7 @@ public class App {
         TicketService ticketService = null;
         RefundService refundService = null;
         AdminService adminService = null;
+        FareService fareService = null;
         Train trainSelectedForBooking = null;
         String selectSource = null;
         String selectDestination = null;
@@ -286,7 +287,7 @@ public class App {
             trainService = new TrainService();
             ticketService = new TicketService();
             refundService = new RefundService();
-            bookingService = new BookingService(userService, trainService, ticketService, refundService);
+            bookingService = new BookingService(userService, trainService, ticketService, refundService, fareService);
             adminService = new AdminService(ticketService, refundService, userService, trainService);
         } catch (IOException ex) {
             System.out.println("Error: "+ ex.getMessage());

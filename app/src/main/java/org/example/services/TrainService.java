@@ -101,11 +101,9 @@ public class TrainService {
         Train train = buildTrain(trainId, trainNo, stations, stationTimes, coaches, racLimit, waitingLimit);
         addTrain(train);
     }
-
     public List<Train> searchTrains(String source, String destination) {
         return trainList.stream().filter(train -> validTrain(train, source, destination)).collect(Collectors.toList());
     }
-
     public void addTrain(Train newTrain) {
         try {
             Optional<Train> existingTrain = trainList.stream()
@@ -122,7 +120,6 @@ public class TrainService {
             ex.printStackTrace();
         }
     }
-
     public void updateTrain(Train updatedTrain) {
         try {
             OptionalInt index = IntStream.range(0, trainList.size())
@@ -139,7 +136,6 @@ public class TrainService {
             ex.printStackTrace();
         }
     }
-
     public boolean deleteTrain(String trainId) {
         Optional<Train> train = trainList.stream()
                 .filter(t -> t.getTrainId().equalsIgnoreCase(trainId))
@@ -205,6 +201,56 @@ public class TrainService {
                 .findFirst();
     }
 
+    public void addCoach(Train train, Coach coach) {
+        if (train == null || coach == null) {
+            throw new IllegalArgumentException("Train or coach cannot be null");
+        }
+        boolean exists = train.getCoaches().stream().
+                anyMatch(c -> c.getCoachNumber() == coach.getCoachNumber());
+        if (exists) {
+            throw new IllegalArgumentException("Coach "+coach.getCoachNumber()+" already exists");
+        }
+        if (coach.getSeats() == null || coach.getSeats().isEmpty()) {
+            coach.setSeats(generateSeats(coach));
+        }
+        train.getCoaches().add(coach);
+        updateTrain(train);
+    }
+    public boolean removeCoach(Train train, int coachNumber) {
+        Coach coach = getCoachByNumber(train, coachNumber);
+        if (coach == null) { return false; }
+        boolean bookedSeatsExists = coach.getSeats().stream()
+                .anyMatch(Seat::isBooked);
+        if (bookedSeatsExists) {
+            throw new IllegalArgumentException("Cannot remove coach with booked seats.");
+        }
+        train.getCoaches().remove(coach);
+        updateTrain(train);
+        return true;
+    }
+    public boolean updateCoach(Train train, Coach updatedCoach) {
+        Coach existingCoach = getCoachByNumber(train, updatedCoach.getCoachNumber());
+        if (existingCoach == null) { return false; }
+        int oldCapacity = existingCoach.getMaxSeats();
+        existingCoach.setCoachType(updatedCoach.getCoachType());
+        existingCoach.setMaxSeats(updatedCoach.getMaxSeats());
+
+        if (oldCapacity != updatedCoach.getMaxSeats()) {
+            boolean bookedSeatExists = existingCoach.getSeats().stream()
+                    .anyMatch(Seat::isBooked);
+            if (bookedSeatExists) {
+                throw new IllegalStateException("Cannot change capacity of coach having booked seats.");
+            }
+            existingCoach.setSeats(generateSeats(existingCoach));
+        }
+        updateTrain(train);
+        return true;
+    }
+    public int getCoachCount(Train train, CoachType coachType) {
+        return (int) train.getCoaches().stream()
+                .filter(c -> c.getCoachType() == coachType)
+                .count();
+    }
     public Coach getCoachByNumber(Train train, int coachNumber) {
         for (Coach coach: train.getCoaches()) {
             if (coach.getCoachNumber() == coachNumber) {
@@ -233,8 +279,9 @@ public class TrainService {
         return getTotalSeats(train) - getAvailableSeats(train);
     }
 
-    public SeatAllocation getNextAvailableSeat (Train train) {
+    public SeatAllocation getNextAvailableSeat (Train train, CoachType preferredCoach) {
         for(Coach coach: train.getCoaches()) {
+            if (coach.getCoachType() != preferredCoach) { continue; }
             for (Seat seat: coach.getSeats()) {
                 if (!seat.isBooked()) {
                     return new SeatAllocation(coach, seat);
