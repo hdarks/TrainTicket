@@ -4,6 +4,9 @@ import org.example.entities.Train;
 
 public class DistanceService {
     public int calculateDistance(Train train, String source, String destination) {
+        if (train.getStationDistances() == null) {
+            throw new IllegalStateException("Station distance are not configured for train "+train.getTrainNo());
+        }
         Integer sourceDistance = train.getStationDistances().get(source);
         Integer destinationDistance = train.getStationDistances().get(destination);
         if (sourceDistance == null || destinationDistance == null) {

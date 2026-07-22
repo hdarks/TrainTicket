@@ -1,6 +1,7 @@
 package org.example;
 
 import org.example.entities.*;
+import org.example.enums.CoachType;
 import org.example.enums.UserRole;
 import org.example.services.*;
 import org.example.util.UserServiceUtil;
@@ -91,17 +92,29 @@ public class App {
         System.out.println();
         System.out.println("=-=-=-=-=-=-=-=-=-=- OCCUPANCY REPORT =-=-=-=-=-=-=-=-=-=-");
         for (Train train: adminService.getAllTrains()) {
-            int total = train.getCoaches().size();
-            long booked = train.getCoaches().stream()
-                    .filter(Seat::isBooked)
-                    .count();
             System.out.println("--------------------------------------------------------");
             System.out.println("Train No.       : "+train.getTrainNo());
-            System.out.println("Total Seats     : "+total);
-            System.out.println("Booked Seats    : "+booked);
-            System.out.println("Available Seats : "+(total-booked));
+            System.out.println("Total Seats     : "+adminService.getTotalSeats(train));
+            System.out.println("Booked Seats    : "+adminService.getBookedSeats(train));
+            System.out.println("Available Seats : "+adminService.getAvailableSeats(train));
             System.out.printf("Occupancy       : %.2f%%\n",adminService.getOccupancyPercentage(train));
             System.out.println("--------------------------------------------------------");
+        }
+    }
+
+    private static CoachType readCoachType(Scanner sc) {
+        CoachType[] types = CoachType.values();
+        System.out.println("Coach Types: ");
+        for (int i=0; i<types.length; i++) {
+            System.out.printf("%d. %s%n", i+1, types[i]);
+        }
+        while (true) {
+            System.out.println("Choose Coach Type: ");
+            int choice = sc.nextInt();
+            if (choice >= 1 && choice <= types.length) {
+                return types[choice-1];
+            }
+            System.out.println("Invalid choice. Try again.");
         }
     }
 
@@ -116,26 +129,37 @@ public class App {
         sc.nextLine();
         List<String> stations = new ArrayList<>();
         Map<String, String> stationTimes = new LinkedHashMap<>();
+        Map<String, Integer> stationDistances = new LinkedHashMap<>();
         for (int i=0; i<stationCount; i++) {
             System.out.println("Station "+(i+1)+": ");
             String station = sc.nextLine().trim().toLowerCase();
             System.out.println("Arrival Time (hh:mm): ");
             String time = sc.nextLine();
+            System.out.println("Distance from the Origin (in Km): ");
+            int distance = sc.nextInt();
+            sc.nextLine();
             stations.add(station);
             stationTimes.put(station, time);
+            stationDistances.put(station, distance);
         }
         System.out.println("Number of Coaches: ");
-        int coaches = sc.nextInt();
-        System.out.println("Rows per Coach: ");
-        int rows = sc.nextInt();
-        System.out.println("Columns per Row: ");
-        int cols = sc.nextInt();
+        int coachCount = sc.nextInt();
+        List<Coach> coaches = new ArrayList<>();
+        for (int i=0; i<coachCount; i++) {
+            System.out.println("\n---------- Coach "+(i+1)+" ----------");
+            Coach coach = new Coach();
+            System.out.println("Coach Number: ");
+            coach.setCoachNumber(sc.nextInt());
+            coach.setCoachType(readCoachType(sc));
+            System.out.println("Maximum Seats: ");
+            coach.setMaxSeats(sc.nextInt());
+            coaches.add(coach);
+        }
         System.out.println("RAC Limit: ");
         int racLimit = sc.nextInt();
         System.out.println("Waiting Limit: ");
         int waitingLimit = sc.nextInt();
-        adminService.createTrain(trainId, trainNo, stations, stationTimes, coaches,
-                rows, cols, racLimit, waitingLimit);
+        adminService.createTrain(trainId, trainNo, stations, stationTimes, stationDistances, coaches, racLimit, waitingLimit);
         System.out.println("Train added successfully");
     }
 
@@ -154,7 +178,7 @@ public class App {
             System.out.println("1. Train Number");
             System.out.println("2. Stations");
             System.out.println("3. Station Times");
-            System.out.println("4. Seat Configuration");
+            System.out.println("4. Manage Coaches");
             System.out.println("5. RAC Limit");
             System.out.println("6. Waiting Limit");
             System.out.println("7. Save & Exit");
@@ -203,33 +227,67 @@ public class App {
                     System.out.println("Stations Timings updated successfully");
                     break;
                 case 4:
-                    System.out.println("Current Seat Configuration: ");
-                    int currCoaches = train.getCoaches().stream()
-                            .map(Seat::getCoachNumber)
-                            .max(Integer::compareTo)
-                            .orElse(0);
-                    int currRows = train.getCoaches().stream()
-                            .map(Seat::getRow)
-                            .max(Integer::compareTo)
-                            .orElse(0) +1;
-                    int currCols = train.getCoaches().stream()
-                            .map(Seat::getColumn)
-                            .max(Integer::compareTo)
-                            .orElse(0) +1;
-                    System.out.println("Coaches : "+currCoaches);
-                    System.out.println("Rows    : "+currRows);
-                    System.out.println("Columns : "+currCols);
+                    boolean coachMenu = true;
+                    while (coachMenu) {
+                        System.out.println("=-=-=-=-=-=-=-=-=-=- COACH MENU -=-=-=-=-=-=-=-=-=-=");
+                        System.out.println("1. View Coach");
+                        System.out.println("2. Add Coach");
+                        System.out.println("3. Update Coach");
+                        System.out.println("4. Remove Coach");
+                        System.out.println("5. Regenerate Seats");
+                        System.out.println("6. Back");
+                        int coachChoice = sc.nextInt();
 
-                    System.out.println("Enter new number of Coaches: ");
-                    int coaches = sc.nextInt();
-                    System.out.println("Enter Rows per Coach: ");
-                    int rows = sc.nextInt();
-                    System.out.println("Enter Columns per Row: ");
-                    int cols = sc.nextInt();
-                    sc.nextLine();
-
-                    adminService.regenerateSeats(train);
-                    System.out.println("Seat Configuration updated successfully");
+                        switch (coachChoice) {
+                            case 1:
+                                for (Coach c: train.getCoaches()) {
+                                    System.out.println("Coach "+c.getCoachNumber()+" | "+c.getCoachType()+" | Seats: "+c.getMaxSeats());
+                                }
+                                break;
+                            case 2:
+                                Coach coach = new Coach();
+                                System.out.println("Coach Number: ");
+                                coach.setCoachNumber(sc.nextInt());
+                                coach.setCoachType(readCoachType(sc));
+                                System.out.println("Maximum Seats: ");
+                                coach.setMaxSeats(sc.nextInt());
+                                adminService.addCoach(train, coach);
+                                System.out.println("Coach added successfully");
+                                break;
+                            case 3:
+                                System.out.println("Coach Number: ");
+                                int coachNo = sc.nextInt();
+                                Coach existing = adminService.getCoachByNumber(train, coachNo);
+                                if (existing == null) {
+                                    System.out.println("Coach not found");
+                                    break;
+                                }
+                                existing.setCoachType(readCoachType(sc));
+                                System.out.println("Maximum Seats: ");
+                                existing.setMaxSeats(sc.nextInt());
+                                adminService.updateCoach(train, existing);
+                                System.out.println("Coach updated");
+                                break;
+                            case 4:
+                                System.out.println("Coach Number: ");
+                                int removeCoach = sc.nextInt();
+                                if (adminService.removeCoach(train, removeCoach)) {
+                                    System.out.println("Coach removed");
+                                } else {
+                                    System.out.println("Coach not found");
+                                }
+                                break;
+                            case 5:
+                                adminService.regenerateSeats(train);
+                                System.out.println("Seats regenerated");
+                                break;
+                            case 6:
+                                coachMenu = false;
+                                break;
+                            default:
+                                System.out.println("Invalid Choice");
+                        }
+                    }
                     break;
                 case 5:
                     System.out.println("Current Rac Limit: "+train.getRacLimit());
@@ -279,6 +337,7 @@ public class App {
         RefundService refundService = null;
         AdminService adminService = null;
         FareService fareService = null;
+        DistanceService distanceService = null;
         Train trainSelectedForBooking = null;
         String selectSource = null;
         String selectDestination = null;
@@ -287,6 +346,8 @@ public class App {
             trainService = new TrainService();
             ticketService = new TicketService();
             refundService = new RefundService();
+            distanceService = new DistanceService();
+            fareService = new FareService();
             bookingService = new BookingService(userService, trainService, ticketService, refundService, fareService);
             adminService = new AdminService(ticketService, refundService, userService, trainService);
         } catch (IOException ex) {
@@ -396,22 +457,34 @@ public class App {
                         System.out.println("Please search and select a Train first");
                         break;
                     }
-                    System.out.println("Available Seats:");
-                    List<Seat> seats = trainService.fetchSeats(trainSelectedForBooking);
-                    for (Seat seat: seats) {
-                        System.out.println(
-                                "Row: "+seat.getRow()
-                                +" Col: "+seat.getColumn()
-                                +" Coach: "+seat.getCoachNumber()
-                                +" Type: "+seat.getSeatType()
-                                +" Status: "+(seat.isBooked() ? "Booked" : "Available")
-                        );
+                    System.out.println("Available Coaches:");
+                    for (Coach coach: trainSelectedForBooking.getCoaches()) {
+                        long availableSeats = coach.getSeats().stream()
+                                .filter(seat -> !seat.isBooked())
+                                .count();
+                        System.out.println("Coach "+coach.getCoachNumber()+" | Type: "+coach.getCoachType()+
+                                " | Available Seats: "+availableSeats+"/"+coach.getMaxSeats());
+                    }
+                    sc.nextLine();
+                    System.out.println("\nChoose Coach Type: ");
+                    for (CoachType type: CoachType.values()) {
+                        System.out.println("- "+type);
+                    }
+                    CoachType preferredCoach = null;
+                    while (preferredCoach == null) {
+                        System.out.println("Coach Types: ");
+                        try {
+                            preferredCoach = CoachType.valueOf(sc.next().toUpperCase());
+                        } catch (IllegalArgumentException ex) {
+                            System.out.println("Invalid Coach Type. Try again");
+                        }
                     }
                     sc.nextLine();
                     System.out.println("Enter Date of Travel (yyyy-mm-dd):");
                     String dateOfTravel = sc.nextLine();
                     System.out.println("Booking your Seat....");
-                    Boolean booked = bookingService.bookTicket(trainSelectedForBooking, selectSource, selectDestination, dateOfTravel);
+                    Boolean booked = bookingService.bookTicket(trainSelectedForBooking, selectSource,
+                            selectDestination, dateOfTravel, preferredCoach);
                     if (booked.equals(Boolean.TRUE)) {
                         System.out.println("Seat Booked! Enjoy your Journey!!");
                     } else {

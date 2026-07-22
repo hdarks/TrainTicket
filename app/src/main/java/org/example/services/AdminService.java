@@ -1,10 +1,8 @@
 package org.example.services;
 
-import org.example.entities.Coach;
-import org.example.entities.RevenueReport;
-import org.example.entities.Ticket;
-import org.example.entities.Train;
+import org.example.entities.*;
 import org.example.enums.BookingStatus;
+import org.example.enums.CoachType;
 
 import java.util.List;
 import java.util.Map;
@@ -61,8 +59,18 @@ public class AdminService {
         double refunds = getTotalRefundAmount();
         return new RevenueReport(gross, refunds, gross-refunds);
     }
+
     public double getOccupancyPercentage(Train train) {
         return trainService.getOccupancyPercentage(train);
+    }
+    public int getTotalSeats(Train train) {
+        return trainService.getTotalSeats(train);
+    }
+    public int getBookedSeats(Train train) {
+        return trainService.getBookedSeats(train);
+    }
+    public int getAvailableSeats(Train train) {
+        return trainService.getAvailableSeats(train);
     }
 
     public List<Train> getAllTrains() {
@@ -70,8 +78,8 @@ public class AdminService {
     }
     public Optional<Train> getTrainById(String trainId) { return trainService.getTrainById(trainId); }
     public void createTrain(String trainId, String trainNo, List<String> stations, Map<String, String> stationTimes,
-                            List<Coach> coaches, int racLimit, int waitingLimit) {
-        trainService.createTrain(trainId, trainNo, stations, stationTimes, coaches, racLimit, waitingLimit);
+                            Map<String, Integer> stationDistances, List<Coach> coaches, int racLimit, int waitingLimit) {
+        trainService.createTrain(trainId, trainNo, stations, stationTimes, stationDistances, coaches, racLimit, waitingLimit);
     }
     public void updateTrain(Train train) {
         trainService.updateTrain(train);
@@ -81,5 +89,47 @@ public class AdminService {
     }
     public void regenerateSeats(Train train) {
         trainService.regenerateSeats(train);
+    }
+
+    public void addCoach(Train train, Coach coach) {
+        trainService.addCoach(train, coach);
+    }
+    public boolean removeCoach(Train train, int coachNumber) {
+        return trainService.removeCoach(train, coachNumber);
+    }
+    public boolean updateCoach(Train train, Coach coach) {
+        return trainService.updateCoach(train, coach);
+    }
+    public Coach getCoachByNumber(Train train, int coachNumber) {
+        return trainService.getCoachByNumber(train, coachNumber);
+    }
+    public List<Coach> getCoachesByType(Train train, CoachType coachType) {
+        return trainService.getCoachesByType(train, coachType);
+    }
+
+    public int getTotalCoaches(Train train) {
+        return train.getCoaches().size();
+    }
+    public int getCoachCountByType(Train train, CoachType coachType) {
+        return trainService.getCoachesByType(train, coachType).size();
+    }
+    public int getSeatCount(Coach coach) {
+        return coach.getSeats().size();
+    }
+    public int getAvailableSeats(Coach coach) {
+        int count = 0;
+        for(Seat seat: coach.getSeats()) {
+            if (!seat.isBooked()) {
+                count++;
+            }
+        }
+        return count;
+    }
+    public int getBookedSeats(Coach coach) {
+        return coach.getSeats().size() - getAvailableSeats(coach);
+    }
+    public double getCoachOccupancy(Coach coach) {
+        if (coach.getSeats().isEmpty()) { return 0; }
+        return (getBookedSeats(coach) * 100.0) / coach.getSeats().size();
     }
 }

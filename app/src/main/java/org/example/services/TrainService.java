@@ -78,12 +78,18 @@ public class TrainService {
     }
 
     private Train buildTrain(String trainId, String trainNo, List<String> stations, Map<String, String> stationTimes,
-                             List<Coach> coaches, int racLimit, int waitingLimit) {
+                             Map<String, Integer> stationDistances, List<Coach> coaches, int racLimit, int waitingLimit) {
+        for (Coach coach: coaches) {
+            if (coach.getSeats() == null || coach.getSeats().isEmpty()) {
+                coach.setSeats(generateSeats(coach));
+            }
+        }
         Train train = new Train();
         train.setTrainId(trainId);
         train.setTrainNo(trainNo);
         train.setStations(stations);
         train.setStationTimes(stationTimes);
+        train.setStationDistances(stationDistances);
         train.setCoaches(coaches);
         train.setRacLimit(racLimit);
         train.setWaitingLimit(waitingLimit);
@@ -91,14 +97,14 @@ public class TrainService {
     }
 
     public void createTrain(String trainId, String trainNo, List<String> stations, Map<String, String> stationTimes,
-                            List<Coach> coaches, int racLimit, int waitingLimit) {
+                            Map<String, Integer> stationDistances, List<Coach> coaches, int racLimit, int waitingLimit) {
         if (trainId == null || trainId.isBlank()) {
             throw new IllegalArgumentException("Train ID cannot be empty");
         }
         if (trainNo == null || trainNo.isBlank()) {
             throw new IllegalArgumentException("Train No. cannot be empty");
         }
-        Train train = buildTrain(trainId, trainNo, stations, stationTimes, coaches, racLimit, waitingLimit);
+        Train train = buildTrain(trainId, trainNo, stations, stationTimes, stationDistances, coaches, racLimit, waitingLimit);
         addTrain(train);
     }
     public List<Train> searchTrains(String source, String destination) {
