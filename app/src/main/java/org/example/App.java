@@ -138,6 +138,16 @@ public class App {
             System.out.println("Distance from the Origin (in Km): ");
             int distance = sc.nextInt();
             sc.nextLine();
+            if (!stationDistances.isEmpty()) {
+                int lastDistance = stationDistances.values().stream()
+                        .reduce((first, second) -> second)
+                        .orElse(0);
+                if (distance < lastDistance) {
+                    System.out.println("Distance cannot be less than previous station.");
+                    i--;
+                    continue;
+                }
+            }
             stations.add(station);
             stationTimes.put(station, time);
             stationDistances.put(station, distance);
